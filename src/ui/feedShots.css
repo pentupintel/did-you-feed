@@ -1,0 +1,10 @@
+/* Build 125: feed photos helpers can see on the care card and the feeding check-off sheet. */
+.feed-view-shots { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0 6px; }
+.feed-view-shots .feed-shot,
+.feed-view-shots .feed-shot-open { width: 44px; height: 44px; }
+.feed-view-shots .feed-shot-open { border-radius: 10px; }
+.saved-feed + .saved-feed { margin-top: 2px; }
+.feed-view-item { display: block; }
+.pf-copy > .feed-view-item > small { color: var(--muted); font-weight: 650; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.feed-view-item > .hint,
+.feed-view-item > small { display: block; }

@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { initialDayPickerOpen } from './addTask'
+
+describe('the plus button opens Add a task with the day picker closed', () => {
+  it('does not cover the task form until Pick days is tapped', () => {
+    expect(initialDayPickerOpen()).toBe(false)
+    const sheet = readFileSync(new URL('../ui/sheets.tsx', import.meta.url), 'utf8')
+    const add = sheet.slice(sheet.indexOf('export function AddSheet'))
+    expect(add).toContain('useState(initialDayPickerOpen)')
+    expect(add).not.toContain('useState(!existingTask')
+    expect(add).toContain('{picking ? (')
+    expect(add).not.toContain('Today only')
+    expect(add).not.toContain('1 day picked')
+    expect(add).not.toContain('matchMedia')
+    expect(add).not.toContain('innerWidth')
+    const picker = readFileSync(new URL('../ui/PickDays.tsx', import.meta.url), 'utf8')
+    expect(picker).not.toContain('matchMedia')
+    expect(picker).not.toContain('innerWidth')
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+    const grid = css.slice(css.indexOf('.cal-grid {'), css.indexOf('.cal-grid {') + 280)
+    expect(grid).toContain('repeat(7, minmax(0, 1fr))')
+    expect(grid).not.toContain('repeat(7, 1fr)')
+    expect(css).toContain('.cal-day {\n  width: 100%;\n  min-height: 44px;')
+    const media = css.match(/@media[^{]+\{[^}]*\.cal-grid/g)
+    expect(media ?? []).toEqual([])
+    expect(add).toContain('onClose={() => setPicking(false)}')
+    const today = readFileSync(new URL('../screens/Today.tsx', import.meta.url), 'utf8')
+    const plus = today.slice(today.indexOf('aria-label="Add a task"') - 180, today.indexOf('aria-label="Add a task"') + 80)
+    const addTask = today.slice(today.indexOf('className="add-task"'), today.indexOf('className="add-task"') + 90)
+    expect(plus).toContain('onClick={onAdd}')
+    expect(addTask).toContain('onClick={onAdd}')
+    const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8')
+    expect(app).toContain("onAdd={() => openSheet({ kind: 'add', seed: {} })}")
+    expect(app).toContain('<AddSheet seed={sheet.seed}')
+  })
+})

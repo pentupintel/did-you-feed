@@ -1,0 +1,194 @@
+import { supabase, supabaseConfigured } from './supabase'
+import { billingFailureText, portalNextStep, readBillingEnforce } from '../domain/billing'
+
+/** Default false. A barn created before billing stays fully usable. */
+export const billingEnforce = readBillingEnforce(import.meta.env.VITE_BILLING_ENFORCE)
+
+/** Off unless VITE_BARN_PAUSE=true. The database switch can turn it on without a new build. */
+export const barnPauseFromEnv = import.meta.env.VITE_BARN_PAUSE === 'true'
+
+/** The live switch. A missing table or a failed read stays off. */
+export async function loadBarnPauseFlag(): Promise<boolean> {
+  if (import.meta.env.VITE_BARN_PAUSE === 'false') return false
+  if (barnPauseFromEnv) return true
+  if (!supabase) return false
+  const { data, error } = await supabase.from('app_settings').select('barn_pause').eq('id', 'app').maybeSingle()
+  if (error || !data) return false
+  return data.barn_pause === true
+}
+
+export interface BarnBillingState {
+  hasRow: boolean
+  status: string | null
+  customerId: string | null
+  currentPeriodEnd: string | null
+  cancelAtPeriodEnd: boolean
+  /** Permission, schema, or network. Not the same as a barn with no row. */
+  readError: boolean
+}
+
+const BILLING_CACHE_KEY = 'dyf-billing-cache'
+
+type CachedBilling = { userId: string; barnId: string; hasRow: boolean; status: string | null }
+
+function readBillingCache(): CachedBilling[] {
+  try {
+    const raw = localStorage.getItem(BILLING_CACHE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (row): row is CachedBilling =>
+        Boolean(row) &&
+        typeof (row as CachedBilling).userId === 'string' &&
+        typeof (row as CachedBilling).barnId === 'string',
+    )
+  } catch {
+    return []
+  }
+}
+
+/** Last confirmed billing for this person and barn. A miss is not "no subscription." */
+export function readCachedBilling(userId: string | null, barnId: string): { hasRow: boolean; status: string | null } | null {
+  if (!userId) return null
+  const row = readBillingCache().find((item) => item.userId === userId && item.barnId === barnId)
+  if (!row) return null
+  return { hasRow: Boolean(row.hasRow), status: typeof row.status === 'string' ? row.status : null }
+}
+
+export function writeCachedBilling(userId: string | null, barnId: string, row: BarnBillingState): void {
+  if (!userId || row.readError) return
+  try {
+    const next = readBillingCache().filter((item) => item.userId !== userId || item.barnId !== barnId)
+    next.push({ userId, barnId, hasRow: row.hasRow, status: row.status })
+    localStorage.setItem(BILLING_CACHE_KEY, JSON.stringify(next.slice(-20)))
+  } catch {
+    /* private mode */
+  }
+}
+
+export function clearCachedBilling(): void {
+  try {
+    localStorage.removeItem(BILLING_CACHE_KEY)
+  } catch {
+    /* private mode */
+  }
+}
+
+export async function loadBarnBilling(barnId: string): Promise<BarnBillingState> {
+  const empty = { hasRow: false, status: null, customerId: null, currentPeriodEnd: null, cancelAtPeriodEnd: false, readError: false }
+  if (!supabase) return { ...empty, readError: true }
+  const { data, error } = await supabase
+    .from('barn_billing')
+    .select('status, stripe_customer_id, current_period_end, cancel_at_period_end')
+    .eq('barn_id', barnId)
+    .maybeSingle()
+  if (error) return { ...empty, readError: true }
+  if (!data) return empty
+  return {
+    hasRow: true,
+    status: typeof data.status === 'string' ? data.status : null,
+    customerId: typeof data.stripe_customer_id === 'string' ? data.stripe_customer_id : null,
+    currentPeriodEnd: typeof data.current_period_end === 'string' ? data.current_period_end : null,
+    cancelAtPeriodEnd: data.cancel_at_period_end === true,
+    readError: false,
+  }
+}
+
+function rememberReturn() {
+  try {
+    sessionStorage.setItem('dyf-checkout-pending', '1')
+  } catch {
+    /* private mode */
+  }
+}
+
+export function checkoutReturnPending(): boolean {
+  try {
+    return sessionStorage.getItem('dyf-checkout-pending') === '1'
+  } catch {
+    return false
+  }
+}
+
+export function clearCheckoutReturn() {
+  try {
+    sessionStorage.removeItem('dyf-checkout-pending')
+  } catch {
+    /* private mode */
+  }
+}
+
+/** Pull the JSON `error` (or text) off a FunctionsHttpError instead of hiding it. */
+export async function readInvokeError(error: unknown): Promise<string> {
+  const context =
+    error && typeof error === 'object' && 'context' in error
+      ? (error as { context?: { status?: number; json?: () => Promise<unknown>; text?: () => Promise<string>; clone?: () => { json?: () => Promise<unknown>; text?: () => Promise<string> } } }).context
+      : undefined
+  const status = typeof context?.status === 'number' ? context.status : null
+  let detail: string | null = null
+  const readJson = context?.clone?.().json ?? context?.json
+  const readText = context?.clone?.().text ?? context?.text
+  if (readJson) {
+    try {
+      const body = await readJson()
+      if (body && typeof body === 'object' && 'error' in body && typeof (body as { error: unknown }).error === 'string') {
+        detail = (body as { error: string }).error
+      }
+    } catch {
+      detail = null
+    }
+  }
+  if (!detail && readText) {
+    try {
+      const text = (await readText()).trim()
+      detail = text ? text.slice(0, 200) : null
+    } catch {
+      detail = null
+    }
+  }
+  return billingFailureText(status, detail)
+}
+
+async function invoke(name: string, barnId: string, flow?: 'cancel'): Promise<{ url?: string; error?: string; already?: boolean } | null> {
+  if (!supabase) return { error: "Sign-in isn't available right now." }
+  const { data, error } = await supabase.functions.invoke(name, {
+    body: { barnId, origin: location.origin, flow: flow ?? null },
+  })
+  if (error) return { error: await readInvokeError(error) }
+  return (data ?? null) as { url?: string; error?: string; already?: boolean } | null
+}
+
+export type PortalResult = { kind: 'redirect' } | { kind: 'free-month' } | { kind: 'message'; message: string }
+
+/** Open Stripe Checkout for this barn. Returns an error message, or null after leaving the page. */
+export async function openCheckout(barnId: string): Promise<string | null> {
+  if (!supabaseConfigured) return "Sign-in isn't available right now."
+  const { trialEndForSignup } = await import('../domain/billing')
+  if (trialEndForSignup(new Date()) != null) {
+    return 'December is free. No card is needed until January 1, 2027.'
+  }
+  const data = await invoke('create-checkout-session', barnId)
+  if (data?.already) {
+    const portal = await openPortal(barnId)
+    return portal.kind === 'message' ? portal.message : null
+  }
+  if (!data?.url) return data?.error ? billingFailureText(null, data.error) : 'Billing is not available right now.'
+  rememberReturn()
+  location.assign(data.url)
+  return null
+}
+
+/** Open the billing portal. No Stripe customer yet means show Start your free month. */
+export async function openPortal(barnId: string, flow?: 'cancel'): Promise<PortalResult> {
+  if (!supabaseConfigured) return { kind: 'message', message: "Sign-in isn't available right now." }
+  const data = await invoke('create-portal-session', barnId, flow)
+  const step = portalNextStep(data)
+  if (step === 'free-month') return { kind: 'free-month' }
+  if (step === 'open' && data?.url) {
+    rememberReturn()
+    location.assign(data.url)
+    return { kind: 'redirect' }
+  }
+  return { kind: 'message', message: data?.error ? billingFailureText(null, data.error) : 'Billing is not available right now.' }
+}
