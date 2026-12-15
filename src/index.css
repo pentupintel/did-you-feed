@@ -2260,3 +2260,47 @@ textarea.field.feed-line-input {
 .round-bale-sheet .chips { margin-bottom: 6px; }
 .round-bale-sheet .btn-red { margin-top: 20px; }
 .up-row .round-bale-answers { display: block; }
+
+/* Store app only. The website never has html.native-shell, so these rules do not apply there. */
+html.native-shell {
+  --native-safe-top: 0px;
+  --native-safe-bottom: 0px;
+}
+html.native-shell .topbar {
+  padding-top: calc(20px + max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px)));
+}
+html.native-shell .topbar::before {
+  height: max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px));
+}
+html.native-shell .tabs {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom, 0px));
+}
+html.native-shell .backdrop {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px));
+}
+html.native-shell .sheet {
+  max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px)) - max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom, 0px)));
+  padding-bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom, 0px)));
+}
+.offline-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  width: min(480px, 100%);
+  margin: 0 auto;
+  box-sizing: border-box;
+  background: var(--clay);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px))) 22px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom, 0px)));
+}
+.offline-screen h1 { font-family: var(--serif); }
+.offline-screen p {
+  font-family: var(--sans);
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.45;
+  margin: 8px 0 22px;
+}
+.offline-screen .btn-red { width: 100%; }

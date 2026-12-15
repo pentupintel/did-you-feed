@@ -1,0 +1,102 @@
+# Did You Feed? store builds. Personal Codemagic accounts include 500 macOS M2
+# minutes a month. These workflows do not start on every git push. Start them
+# by hand so a retry does not spend the month's minutes by accident.
+# Nothing here is a secret. Keystores, .p8 files, and passwords stay in Codemagic.
+
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      groups:
+        - didyoufeed_app
+        - didyoufeed_ios
+      vars:
+        BUNDLE_ID: com.didyoufeed.app
+        XCODE_PROJECT: ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+      node: v24.11.0
+      xcode: latest
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Check the public app settings
+        script: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the didyoufeed_app group."
+            echo "Use the anon key from the live site. Never the service_role key."
+            exit 1
+          fi
+          if [ -z "$CERTIFICATE_PRIVATE_KEY" ]; then
+            echo "Add CERTIFICATE_PRIVATE_KEY to the didyoufeed_ios group. See docs/codemagic-setup.md."
+            exit 1
+          fi
+      - name: Build the web app that ships inside the iPhone app
+        script: npm run build:native
+      - name: Copy that web app into the iOS project
+        script: npx cap sync ios
+      - name: Set up the keychain
+        script: keychain initialize
+      - name: Fetch or create the App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Add the certificate to the keychain
+        script: keychain add-certificates
+      - name: Apply the provisioning profile
+        script: xcode-project use-profiles --project="$CM_BUILD_DIR/$XCODE_PROJECT"
+      - name: Build the iPhone app
+        script: |
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-internal:
+    name: Android internal testing
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - didyoufeed_app
+        - didyoufeed_android
+      vars:
+        PACKAGE_NAME: com.didyoufeed.app
+      node: v24.11.0
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Check the public app settings and the keystore
+        script: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the didyoufeed_app group."
+            echo "Use the anon key from the live site. Never the service_role key."
+            exit 1
+          fi
+          if [ -z "$CM_KEYSTORE" ] || [ -z "$CM_KEYSTORE_PASSWORD" ] || [ -z "$CM_KEY_ALIAS" ] || [ -z "$CM_KEY_PASSWORD" ]; then
+            echo "Add CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, and CM_KEY_PASSWORD to didyoufeed_android."
+            exit 1
+          fi
+      - name: Build the web app that ships inside the Android app
+        script: npm run build:native
+      - name: Copy that web app into the Android project
+        script: npx cap sync android
+      - name: Build the signed Android App Bundle
+        script: |
+          echo "$CM_KEYSTORE" | base64 --decode > "$CM_BUILD_DIR/didyoufeed-release.jks"
+          export CM_KEYSTORE_PATH="$CM_BUILD_DIR/didyoufeed-release.jks"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+          cd "$CM_BUILD_DIR/android"
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab

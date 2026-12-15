@@ -12,7 +12,9 @@ import { APP_VERSION } from './domain/feedback'
 import { watchViewport } from './domain/viewport'
 import { captureFirstTouch } from './data/signupSource'
 import { startAnalytics } from './data/analytics'
+import { bootNativeShell } from './native/boot'
 
+bootNativeShell()
 captureFirstTouch()
 startAnalytics()
 watchViewport()

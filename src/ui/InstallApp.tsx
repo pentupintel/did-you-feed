@@ -17,6 +17,8 @@ import {
   type InstallLine,
   type InstallPlatform,
 } from '../domain/install'
+import { offerHomeScreenInstall } from '../native/shell'
+import { runningInStoreApp } from '../native/runtime'
 import { Sheet } from './chrome'
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
@@ -44,6 +46,7 @@ export function saveInstallChoice(choice: InstallChoice): void {
 export function useInstallPrompt(): InstallPrompt | null {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
   useEffect(() => {
+    if (runningInStoreApp()) return
     const onPrompt = (event: Event) => {
       event.preventDefault()
       setPrompt(event as InstallPrompt)
@@ -59,6 +62,7 @@ export function currentInAppBrowser(): InAppBrowser | null {
 }
 
 export function InstallGuide({ platform, inApp = null }: { platform: InstallPlatform; inApp?: InAppBrowser | null }) {
+  if (runningInStoreApp()) return null
   const all = installColumns(platform)
   // Inside Facebook or Instagram, only the phone in hand is shown under the in-app steps, so the buttons stay close.
   const columns = inApp && platform !== 'desktop' ? all.filter((column) => column.highlight) : all
@@ -119,6 +123,9 @@ export function InstallBanner({ onShow }: { onShow: () => void }) {
   const [show, setShow] = useState(() =>
     shouldShowInstallBanner({ standalone: runningStandaloneNow(), choice: browserInstallChoice() }),
   )
+  // choice null + not standalone is the "would we offer install" case. A saved
+  // "later" still shows this banner on the website. The store app never does.
+  if (!offerHomeScreenInstall({ nativePlatform: runningInStoreApp(), standalone: false, choice: null })) return null
   if (!show) return null
   return (
     <p className="install-banner">
@@ -144,6 +151,7 @@ function ShareIcon() {
 }
 
 export function InstallHelp({ onClose }: { onClose: () => void }) {
+  if (runningInStoreApp()) return null
   const platform = installPlatform(navigator.userAgent)
   return (
     <Sheet title="Add to home screen" onClose={onClose}>
@@ -160,6 +168,7 @@ export function HomeScreenPopup({ signedIn }: { signedIn: boolean }) {
   const prompt = useInstallPrompt()
   const platform = installPlatform(navigator.userAgent)
   const [closed, setClosed] = useState(homePopupClosedThisVisit)
+  if (runningInStoreApp()) return null
   if (!shouldShowHomePopup({ signedIn, standalone: runningStandalone(), closed, platform })) return null
   const line = homePopupLine(platform, prompt !== null, currentInAppBrowser())
 

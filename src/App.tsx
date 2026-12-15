@@ -31,6 +31,9 @@ import { readHeldRecoveryCode } from './domain/recoveryCode'
 import { familyPasswordPrompt, loadEndedSitting } from './data/familyLogin'
 import { passwordSkipRemembered, shouldOfferFamilyPassword } from './domain/familyPassword'
 import { FamilyPassword } from './screens/FamilyPassword'
+import { NativeOfflineGate } from './native/OfflineScreen'
+import { offerHomeScreenInstall } from './native/shell'
+import { runningInStoreApp } from './native/runtime'
 import { HomeScreenPopup, browserInstallChoice, runningStandalone } from './ui/InstallApp'
 import { SitterView } from './screens/SitterView'
 import { Today } from './screens/Today'
@@ -184,6 +187,7 @@ export default function App() {
   return (
     <BarnProvider>
       <Shell />
+      <NativeOfflineGate />
     </BarnProvider>
   )
 }
@@ -312,7 +316,11 @@ function Shell() {
     barnId: snap?.settings.barnId ?? memberBarnId,
     role: snap?.settings.role === 'sitter' ? 'sitter' : snap?.settings.role === 'owner' ? 'owner' : joined ? 'helper' : null,
     memberBarnId,
-    showInstall: joined && !runningStandalone() && !browserInstallChoice(),
+    showInstall: joined && offerHomeScreenInstall({
+      nativePlatform: runningInStoreApp(),
+      standalone: runningStandalone(),
+      choice: browserInstallChoice(),
+    }),
     familyPassword,
     recoveryHold,
   })

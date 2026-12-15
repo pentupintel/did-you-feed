@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Did You Feed?</string>
+    <string name="title_activity_main">Did You Feed?</string>
+    <string name="package_name">com.didyoufeed.app</string>
+    <string name="custom_url_scheme">com.didyoufeed.app</string>
+</resources>

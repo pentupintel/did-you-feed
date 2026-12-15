@@ -12,6 +12,8 @@ import { useAuthSession } from '../state/useAuthSession'
 import { markWelcomePending } from '../domain/welcomeNote'
 import { BackButton, PhotoField } from '../ui/chrome'
 import { plainTextField } from '../ui/plainField'
+import { offerHomeScreenInstall } from '../native/shell'
+import { runningInStoreApp } from '../native/runtime'
 import { InstallGuide, browserInstallChoice, currentInAppBrowser, runningStandalone, saveInstallChoice, useInstallPrompt } from '../ui/InstallApp'
 import { installSkipNote } from '../domain/install'
 import { trackEvent } from '../data/analytics'
@@ -19,7 +21,13 @@ import { trackEvent } from '../data/analytics'
 export function Onboarding() {
   const { snap, reload, finishOnboarding } = useBarn()
   const session = useAuthSession()
-  const [offerInstall] = useState(() => !runningStandalone() && !browserInstallChoice())
+  const [offerInstall] = useState(() =>
+    offerHomeScreenInstall({
+      nativePlatform: runningInStoreApp(),
+      standalone: runningStandalone(),
+      choice: browserInstallChoice(),
+    }),
+  )
   const username = session.username || usernameFromAccountEmail(session.email)
   const resume = ownerSetupResume({
     offerInstall,
