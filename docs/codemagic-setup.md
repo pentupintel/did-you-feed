@@ -52,7 +52,7 @@ On the iPhone, install Apple's **TestFlight** app from the App Store. Sign in wi
 2. Click **Add application**.
 3. Choose **GitHub**, then the **did-you-feed** repository. If it is missing, click the GitHub settings link Codemagic shows and allow that repository.
 4. Choose the project type that uses **codemagic.yaml** (not the Flutter workflow editor).
-5. Codemagic reads `codemagic.yaml` from the repository. You should see two workflows: **iOS TestFlight** and **Android internal testing**. Do not start either one yet. A push to GitHub does not start them. If an earlier automatic build is already red and says `unknown variable group`, that is this setup step still waiting. Ignore that red check and continue below.
+5. Codemagic reads `codemagic.yaml` from the repository. You should see two workflows: **iOS TestFlight** and **Android internal testing**. Do not start either one yet. A push to GitHub does not start them. An earlier automatic build that stopped because it looked for a group that is no longer used can be ignored. The iPhone workflow now uses only the group `didyoufeed_ios`.
 
 ## Add the App Store Connect API key
 
@@ -100,17 +100,18 @@ The app has to know where to sign in. These are the same public values the live 
 1. Open the Vercel project for the live app, then **Settings**, then **Environment Variables**.
 2. Copy the value of `VITE_SUPABASE_URL`.
 3. Copy the value of `VITE_SUPABASE_ANON_KEY`. The name says anon. If you only see a `service_role` key, that is the wrong one. Stop and use the anon key from the Supabase dashboard instead: **Project Settings > API > Project URL** and **anon public**.
-4. In Codemagic, on the same Environment variables page, create a group named `didyoufeed_app`.
+4. In Codemagic, on the same Environment variables page, open the group named `didyoufeed_ios`. That is the same group as the signing key. Do not create a second group for these.
 5. Add `VITE_SUPABASE_URL` and paste the URL. You can mark it secret.
 6. Add `VITE_SUPABASE_ANON_KEY` and paste the anon key. Mark it secret.
-7. Do not add `VITE_BILLING_ENFORCE`. Left unset, billing stays as it is on the website.
-8. Do not add a Stripe secret key, a VAPID private key, or the service role key.
+7. The group `didyoufeed_ios` should then hold three variables: `CERTIFICATE_PRIVATE_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
+8. Do not add `VITE_BILLING_ENFORCE`. Left unset, billing stays as it is on the website.
+9. Do not add a Stripe secret key, a VAPID private key, or the service role key.
 
 ## Start the first iPhone build
 
 1. In the Codemagic app, choose the workflow **iOS TestFlight**.
 2. Branch: the branch this file was added on (the pull request), or `main` after that pull request is merged.
-3. Click **Start new build**. Do this only after the `didyoufeed_app` and `didyoufeed_ios` groups above are saved. Without them the build stops immediately and says the variable group is unknown.
+3. Click **Start new build**. Do this only after `didyoufeed_ios` is saved with all three variables. Without that group the build stops immediately and says the variable group is unknown.
 4. Wait. The log will say when it is fetching signing files, then building. A timeout in the log that says the job is still going just means it is not finished.
 5. When it is green, Codemagic uploads the app to TestFlight. Processing on Apple's side often takes another 10 to 30 minutes.
 6. On the iPhone, open TestFlight. The build appears for the Apple ID that owns the developer account. If it does not, in App Store Connect open the app, then **TestFlight**, and confirm your user is an internal tester.
@@ -141,7 +142,7 @@ keytool -genkeypair -v -keystore %USERPROFILE%\Desktop\didyoufeed-release.jks -s
 
 That copies the text. It will look like a long string of letters and numbers.
 
-5. In Codemagic Environment variables, create a group named `didyoufeed_android`.
+5. In Codemagic Environment variables, create a group named `didyoufeed_android`. Leave the Supabase values in `didyoufeed_ios`. This new group is only the Android keystore.
 6. Add these four. Mark every one **Secret**.
 
 | Name | Value |
@@ -165,7 +166,7 @@ Play still needs the account identity check and the phone check finished before 
 
 ## If a build fails
 
-- "Missing VITE_SUPABASE_URL" means the `didyoufeed_app` group is empty or not saved.
+- "Missing VITE_SUPABASE_URL" means `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` is missing from the `didyoufeed_ios` group.
 - "That return address is not allowed" will not come from these builds. The store app sends the live website address for Stripe. Stripe opens in Safari or Chrome, not inside the app page.
 - Signing errors on the first iPhone build are usually a missing `CERTIFICATE_PRIVATE_KEY`, an API key that is not named `Codemagic`, or the Paid Apps agreement still waiting.
 - Android "keystore was tampered with" means the password does not match the file you encoded.

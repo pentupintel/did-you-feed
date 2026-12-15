@@ -16,7 +16,6 @@ workflows:
       app_store_connect: Codemagic
     environment:
       groups:
-        - didyoufeed_app
         - didyoufeed_ios
       vars:
         BUNDLE_ID: com.didyoufeed.app
@@ -30,7 +29,7 @@ workflows:
       - name: Check the public app settings
         script: |
           if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
-            echo "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the didyoufeed_app group."
+            echo "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the didyoufeed_ios group."
             echo "Use the anon key from the live site. Never the service_role key."
             exit 1
           fi
@@ -74,7 +73,7 @@ workflows:
       events: []
     environment:
       groups:
-        - didyoufeed_app
+        - didyoufeed_ios
         - didyoufeed_android
       vars:
         PACKAGE_NAME: com.didyoufeed.app
@@ -85,7 +84,7 @@ workflows:
       - name: Check the public app settings and the keystore
         script: |
           if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
-            echo "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the didyoufeed_app group."
+            echo "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the didyoufeed_ios group."
             echo "Use the anon key from the live site. Never the service_role key."
             exit 1
           fi
