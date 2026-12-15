@@ -1,6 +1,8 @@
 # Did You Feed? store builds. Personal Codemagic accounts include 500 macOS M2
-# minutes a month. These workflows do not start on every git push. Start them
-# by hand so a retry does not spend the month's minutes by accident.
+# minutes a month. Each workflow sets triggering.events to an empty list so a
+# git push does not start a build. Start one with the Start new build button
+# after the variable groups in docs/codemagic-setup.md exist. A build that
+# starts before those groups exist fails at once with "unknown variable group".
 # Nothing here is a secret. Keystores, .p8 files, and passwords stay in Codemagic.
 
 workflows:
@@ -8,6 +10,8 @@ workflows:
     name: iOS TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
+    triggering:
+      events: []
     integrations:
       app_store_connect: Codemagic
     environment:
@@ -66,6 +70,8 @@ workflows:
     name: Android internal testing
     max_build_duration: 60
     instance_type: mac_mini_m2
+    triggering:
+      events: []
     environment:
       groups:
         - didyoufeed_app

@@ -52,7 +52,7 @@ On the iPhone, install Apple's **TestFlight** app from the App Store. Sign in wi
 2. Click **Add application**.
 3. Choose **GitHub**, then the **did-you-feed** repository. If it is missing, click the GitHub settings link Codemagic shows and allow that repository.
 4. Choose the project type that uses **codemagic.yaml** (not the Flutter workflow editor).
-5. Codemagic reads `codemagic.yaml` from the repository. You should see two workflows: **iOS TestFlight** and **Android internal testing**. Do not start either one yet.
+5. Codemagic reads `codemagic.yaml` from the repository. You should see two workflows: **iOS TestFlight** and **Android internal testing**. Do not start either one yet. A push to GitHub does not start them. If an earlier automatic build is already red and says `unknown variable group`, that is this setup step still waiting. Ignore that red check and continue below.
 
 ## Add the App Store Connect API key
 
@@ -110,7 +110,7 @@ The app has to know where to sign in. These are the same public values the live 
 
 1. In the Codemagic app, choose the workflow **iOS TestFlight**.
 2. Branch: the branch this file was added on (the pull request), or `main` after that pull request is merged.
-3. Click **Start new build**.
+3. Click **Start new build**. Do this only after the `didyoufeed_app` and `didyoufeed_ios` groups above are saved. Without them the build stops immediately and says the variable group is unknown.
 4. Wait. The log will say when it is fetching signing files, then building. A timeout in the log that says the job is still going just means it is not finished.
 5. When it is green, Codemagic uploads the app to TestFlight. Processing on Apple's side often takes another 10 to 30 minutes.
 6. On the iPhone, open TestFlight. The build appears for the Apple ID that owns the developer account. If it does not, in App Store Connect open the app, then **TestFlight**, and confirm your user is an internal tester.
