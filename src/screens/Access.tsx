@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { listSitterLinks } from '../data/db'
 import { listFamilyLogins, listSitterLogins, saveFamilyLogin } from '../data/familyLogin'
 import { dropPushSubscription, listMembers, removeMember, revokeSitter, savePushSubscription, sendMemberPasswordReset, setMemberAccess } from '../data/remote'
+import { showWebPushSetup } from '../native/shell'
+import { runningInStoreApp } from '../native/runtime'
 import { barnPeople, passwordResetRoute, type BarnPerson } from '../domain/accessPeople'
 import { PUSH_OFF_NOTE, pushToggleLabel } from '../domain/pushOff'
 import { sitterUrl } from '../domain/share'
@@ -407,6 +409,26 @@ function SitterLinkCard({
 }
 
 export function PushPanel() {
+  // TODO: native push (APNs on iPhone, FCM on Android). Ask with the system
+  // permission dialog and save a device token. Web push does not work in the
+  // store app: do not touch Notification, serviceWorker, or PushManager here.
+  if (!showWebPushSetup(runningInStoreApp())) return <NativePushLater />
+  return <WebPushPanel />
+}
+
+function NativePushLater() {
+  return (
+    <section>
+      <h2 className="section-label">Notices on this phone</h2>
+      <p className="status-chip">In the app</p>
+      <p className="hint">
+        Done notices and WHO FED?? already show in the app. Lock-screen alerts are not turned on in this version yet.
+      </p>
+    </section>
+  )
+}
+
+function WebPushPanel() {
   const [standalone, setStandalone] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)

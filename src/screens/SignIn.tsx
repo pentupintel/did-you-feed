@@ -11,6 +11,7 @@ import { clearHeldRecoveryCode, holdRecoveryCode, readHeldRecoveryCode } from '.
 import { ForgotPasswordView, SaveRecoveryCode } from '../ui/RecoveryCode'
 import { RESET_NO_EMAIL, RESET_SENT } from '../domain/accountSecurity'
 import { useBarn } from '../state/BarnContext'
+import { runningInStoreApp } from '../native/runtime'
 import { InstallGuide, currentInAppBrowser, saveInstallChoice, useInstallPrompt } from '../ui/InstallApp'
 import { BackButton, Wordmark } from '../ui/chrome'
 import { AgreeLine, LegalLinks } from '../ui/LegalLinks'
@@ -446,6 +447,11 @@ export function HelperInstall() {
     if (choice === 'later') trackEvent('home_screen_skipped', { who: 'helper', in_app: inApp ?? 'none' })
     location.hash = '#/today'
   }
+
+  useEffect(() => {
+    if (runningInStoreApp()) location.hash = '#/today'
+  }, [])
+  if (runningInStoreApp()) return null
 
   return (
     <main className="ob">

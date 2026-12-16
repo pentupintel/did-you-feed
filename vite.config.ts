@@ -3,9 +3,15 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { resetNavigateAllowlist, resetNavigateDenylist } from './src/domain/passwordReset.ts'
 
+// The website build registers the service worker. The store build does not.
+const nativeShell = process.env.DYF_NATIVE_SHELL === '1'
+
 export default defineConfig({
   plugins: [
     react(),
+    ...(nativeShell
+      ? []
+      : [
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32.png', 'icons/*.png', 'brand/*.png', 'welcome-horses-poster.jpg'],
@@ -45,6 +51,7 @@ export default defineConfig({
       },
       devOptions: { enabled: true },
     }),
+        ]),
   ],
   server: { host: '0.0.0.0', port: 43123, strictPort: true },
   preview: { host: '0.0.0.0', port: 43123, strictPort: true },

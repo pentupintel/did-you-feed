@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>No signal</title>
+    <style>
+      :root { color-scheme: light; }
+      html, body { margin: 0; min-height: 100%; background: #f1d3b2; color: #2b2420; }
+      body {
+        font-family: Nunito, "Avenir Next", "Segoe UI", sans-serif;
+        padding: calc(16px + env(safe-area-inset-top, 47px)) 22px calc(24px + env(safe-area-inset-bottom, 34px));
+        box-sizing: border-box;
+      }
+      button.back {
+        border: 0;
+        background: transparent;
+        color: #990a14;
+        font: inherit;
+        font-weight: 800;
+        font-size: 16px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 8px;
+      }
+      h1 {
+        font-family: Fredoka, Nunito, system-ui, sans-serif;
+        font-weight: 600;
+        font-size: 42px;
+        letter-spacing: -0.03em;
+        line-height: 0.95;
+        margin: 12px 0;
+      }
+      p { font-size: 18px; line-height: 1.45; color: #5c4e46; margin: 0 0 22px; }
+      button.try {
+        border: 0;
+        background: #990a14;
+        color: #fff9dd;
+        font: inherit;
+        font-weight: 800;
+        min-height: 48px;
+        padding: 0 18px;
+        border-radius: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <button class="back" type="button" onclick="location.replace('/')">‹ Back</button>
+    <h1>No signal</h1>
+    <p>Did You Feed? could not open. Check the signal, then try again. Your barn is saved on this phone.</p>
+    <button class="try" type="button" onclick="location.replace('/')">Try again</button>
+  </body>
+</html>

@@ -6,14 +6,21 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 43123 --strictPort",
     "build": "tsc -b && vite build",
+    "build:native": "DYF_NATIVE_SHELL=1 npm run build",
     "lint": "oxlint",
     "preview": "vite preview --host 0.0.0.0 --port 43123 --strictPort",
     "test": "vitest run",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "assets:native": "node scripts/make-native-assets.mjs"
   },
   "dependencies": {
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/network": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
     "@fontsource/fredoka": "^5.3.1",
     "@fontsource/nunito": "^5.3.0",
+    "@revenuecat/purchases-capacitor": "^15.3.0",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^1.6.1",
     "bcryptjs": "^3.0.3",
@@ -23,6 +30,10 @@
     "vite-plugin-pwa": "^2.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

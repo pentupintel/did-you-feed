@@ -18,6 +18,28 @@ dev-dist
 .env.*
 !.env.example
 
+# Store signing. Codemagic holds these. Never commit them.
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+
+# Capacitor build output. The native projects stay; the copied web bundle does not.
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins
+ios/App/Pods
+ios/App/App/public
+ios/DerivedData
+ios/App/App.xcworkspace/xcuserdata
+*.xcuserstate
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

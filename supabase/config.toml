@@ -23,6 +23,10 @@ verify_jwt = true
 [functions.stripe-webhook]
 verify_jwt = false
 
+# RevenueCat does not send a Supabase login. The function checks Authorization against REVENUECAT_WEBHOOK_SECRET.
+[functions.revenuecat-webhook]
+verify_jwt = false
+
 # A sitter has no Supabase login. The function checks the sitter token in the body.
 [functions.sitter-note-photo]
 verify_jwt = false

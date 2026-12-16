@@ -3,6 +3,7 @@ import { checkoutStepTitle, trialEndForSignup } from '../domain/billing'
 import { localDate } from '../domain/dates'
 import { trialClock, trialDismissedToday } from '../domain/trialNotice'
 import { loadBarnBilling, openCheckout, openPortal } from '../data/billing'
+import { appleBillingEnabled } from '../native/runtime'
 import { subscriptionLine } from '../domain/calendarMarks'
 import { BackButton } from './chrome'
 
@@ -70,8 +71,13 @@ export function TrialNotice({
   })
   const [busy, setBusy] = useState(false)
   if (!clock.banner) return null
-  const ownerText = `Your free month ends ${clock.label}. Add a card to keep your barn going.`
-  const memberText = `The free month for this barn ends ${clock.label}. The owner can add a card to keep it going.`
+  const apple = appleBillingEnabled()
+  const ownerText = apple
+    ? `Your free month ends ${clock.label}. Subscribe in the app to keep your barn going.`
+    : `Your free month ends ${clock.label}. Add a card to keep your barn going.`
+  const memberText = apple
+    ? `The free month for this barn ends ${clock.label}. The owner can subscribe in the app to keep it going.`
+    : `The free month for this barn ends ${clock.label}. The owner can add a card to keep it going.`
 
   async function subscribe() {
     setBusy(true)
@@ -83,9 +89,14 @@ export function TrialNotice({
     <>
       <section className="clay pad free-month">
         <p>{owner ? ownerText : memberText}</p>
-        {owner ? (
+        {owner && !apple ? (
           <button type="button" className="btn-red" disabled={busy} onClick={() => void subscribe()}>
             {busy ? 'Opening…' : 'Subscribe'}
+          </button>
+        ) : null}
+        {owner && apple ? (
+          <button type="button" className="btn-red" onClick={() => { location.hash = '#/profile' }}>
+            Subscription
           </button>
         ) : null}
       </section>
@@ -124,6 +135,17 @@ export function TrialNotice({
 }
 
 export function BillingButton({ barnId, label }: { barnId: string; label: string }) {
+  if (appleBillingEnabled()) {
+    return (
+      <button type="button" className="btn-clay" onClick={() => { location.hash = '#/profile' }}>
+        {label}
+      </button>
+    )
+  }
+  return <StripeBillingButton barnId={barnId} label={label} />
+}
+
+function StripeBillingButton({ barnId, label }: { barnId: string; label: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [freeMonth, setFreeMonth] = useState(false)

@@ -31,12 +31,16 @@ import { readHeldRecoveryCode } from './domain/recoveryCode'
 import { familyPasswordPrompt, loadEndedSitting } from './data/familyLogin'
 import { passwordSkipRemembered, shouldOfferFamilyPassword } from './domain/familyPassword'
 import { FamilyPassword } from './screens/FamilyPassword'
+import { NativeOfflineGate } from './native/OfflineScreen'
+import { offerHomeScreenInstall } from './native/shell'
+import { runningInStoreApp } from './native/runtime'
 import { HomeScreenPopup, browserInstallChoice, runningStandalone } from './ui/InstallApp'
 import { SitterView } from './screens/SitterView'
 import { Today } from './screens/Today'
 import { ProjectDetail, ProjectForm, Projects } from './screens/Projects'
 import { BarnProvider, useBarn } from './state/BarnContext'
 import { checkoutReachable } from './domain/billing'
+import { ApplePlanPreview } from './ui/ApplePlan'
 import { BillingButton } from './ui/billing'
 import { FeedbackButton } from './ui/Feedback'
 import { WelcomeNotePopup } from './ui/WelcomeNote'
@@ -171,7 +175,16 @@ function readSheet(): SheetState | null {
   return state?.dyfSheet ?? null
 }
 
+function previewApple(): 'subscribe' | 'manage' | null {
+  if (!import.meta.env.DEV) return null
+  const value = new URLSearchParams(location.search).get('apple')
+  if (value === 'subscribe' || value === 'manage') return value
+  return null
+}
+
 export default function App() {
+  const applePreview = previewApple()
+  if (applePreview) return <ApplePlanPreview which={applePreview} />
   const recovery = previewRecovery()
   if (recovery) return <RecoveryPreview which={recovery} />
   if (previewPassword()) return <PasswordPreview />
@@ -184,6 +197,7 @@ export default function App() {
   return (
     <BarnProvider>
       <Shell />
+      <NativeOfflineGate />
     </BarnProvider>
   )
 }
@@ -312,7 +326,11 @@ function Shell() {
     barnId: snap?.settings.barnId ?? memberBarnId,
     role: snap?.settings.role === 'sitter' ? 'sitter' : snap?.settings.role === 'owner' ? 'owner' : joined ? 'helper' : null,
     memberBarnId,
-    showInstall: joined && !runningStandalone() && !browserInstallChoice(),
+    showInstall: joined && offerHomeScreenInstall({
+      nativePlatform: runningInStoreApp(),
+      standalone: runningStandalone(),
+      choice: browserInstallChoice(),
+    }),
     familyPassword,
     recoveryHold,
   })

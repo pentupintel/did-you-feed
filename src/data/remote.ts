@@ -15,6 +15,8 @@ import { browserTimeZone } from '../domain/dates'
 import { forgetMemberBarn, rememberMemberBarn } from '../domain/memberBarn'
 import { linkedAccountName, ownerMemberName, usernameFromAccountEmail } from '../domain/ownerAccount'
 import { pushOffTarget } from '../domain/pushOff'
+import { showWebPushSetup } from '../native/shell'
+import { runningInStoreApp } from '../native/runtime'
 import { explicitDisplayName } from '../domain/ownerSetup'
 import { careRefusalCopy } from '../domain/careRefusal'
 import { canEditAnimalCare } from '../domain/memberAccess'
@@ -1183,6 +1185,8 @@ export async function savePushSubscription(subscription: PushSubscription): Prom
 
 /** After a sign-in, the phone's existing push endpoint belongs to the person now signed in. */
 export async function reclaimPushSubscription(): Promise<void> {
+  // TODO: native push. Web push subscriptions are not claimed inside the store app.
+  if (!showWebPushSetup(runningInStoreApp())) return
   if (!supabase || !import.meta.env.VITE_VAPID_PUBLIC_KEY) return
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   if (!('serviceWorker' in navigator)) return
