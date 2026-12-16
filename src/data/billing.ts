@@ -1,5 +1,6 @@
 import { Browser } from '@capacitor/browser'
 import { billingFailureText, portalNextStep, readBillingEnforce } from '../domain/billing'
+import { billingSourceColumnMissing, readBillingSource, type BillingSource } from '../domain/storeBilling'
 import { billingRequestOrigin, shouldOpenStripeOutsideApp, stripeUrlToOpen } from '../native/shell'
 import { runningInStoreApp } from '../native/runtime'
 import { supabase, supabaseConfigured } from './supabase'
@@ -26,6 +27,8 @@ export interface BarnBillingState {
   customerId: string | null
   currentPeriodEnd: string | null
   cancelAtPeriodEnd: boolean
+  source: BillingSource
+  hasStripeCustomer: boolean
   /** Permission, schema, or network. Not the same as a barn with no row. */
   readError: boolean
 }
@@ -78,24 +81,53 @@ export function clearCachedBilling(): void {
   }
 }
 
-export async function loadBarnBilling(barnId: string): Promise<BarnBillingState> {
-  const empty = { hasRow: false, status: null, customerId: null, currentPeriodEnd: null, cancelAtPeriodEnd: false, readError: false }
-  if (!supabase) return { ...empty, readError: true }
-  const { data, error } = await supabase
-    .from('barn_billing')
-    .select('status, stripe_customer_id, current_period_end, cancel_at_period_end')
-    .eq('barn_id', barnId)
-    .maybeSingle()
-  if (error) return { ...empty, readError: true }
-  if (!data) return empty
+const BILLING_COLUMNS = 'status, stripe_customer_id, current_period_end, cancel_at_period_end'
+const BILLING_COLUMNS_WITH_SOURCE = `${BILLING_COLUMNS}, billing_source`
+
+function billingFromRow(
+  data: {
+    status?: unknown
+    stripe_customer_id?: unknown
+    current_period_end?: unknown
+    cancel_at_period_end?: unknown
+    billing_source?: unknown
+  },
+): BarnBillingState {
+  const customerId = typeof data.stripe_customer_id === 'string' ? data.stripe_customer_id : null
   return {
     hasRow: true,
     status: typeof data.status === 'string' ? data.status : null,
-    customerId: typeof data.stripe_customer_id === 'string' ? data.stripe_customer_id : null,
+    customerId,
     currentPeriodEnd: typeof data.current_period_end === 'string' ? data.current_period_end : null,
     cancelAtPeriodEnd: data.cancel_at_period_end === true,
+    source: readBillingSource(data.billing_source),
+    hasStripeCustomer: Boolean(customerId),
     readError: false,
   }
+}
+
+export async function loadBarnBilling(barnId: string): Promise<BarnBillingState> {
+  const empty: BarnBillingState = {
+    hasRow: false,
+    status: null,
+    customerId: null,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: false,
+    source: 'stripe',
+    hasStripeCustomer: false,
+    readError: false,
+  }
+  if (!supabase) return { ...empty, readError: true }
+  const first = await supabase.from('barn_billing').select(BILLING_COLUMNS_WITH_SOURCE).eq('barn_id', barnId).maybeSingle()
+  if (first.error && billingSourceColumnMissing(first.error)) {
+    const second = await supabase.from('barn_billing').select(BILLING_COLUMNS).eq('barn_id', barnId).maybeSingle()
+    if (second.error) return { ...empty, readError: true }
+    if (!second.data) return empty
+    return billingFromRow(second.data)
+  }
+  if (first.error) return { ...empty, readError: true }
+  if (!first.data) return empty
+  return billingFromRow(first.data)
 }
 
 function rememberReturn() {

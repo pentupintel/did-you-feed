@@ -9,7 +9,9 @@ import { RecoveryCodePanel } from '../ui/RecoveryCode'
 import { useBarn } from '../state/BarnContext'
 import { useAuthSession } from '../state/useAuthSession'
 import { checkoutReachable } from '../domain/billing'
+import { AppleBarnPlan } from '../ui/ApplePlan'
 import { BillingButton, SubscriptionCard } from '../ui/billing'
+import { appleBillingEnabled } from '../native/runtime'
 import { PushPanel } from './Access'
 import { plainTextField } from '../ui/plainField'
 import { BackButton } from '../ui/chrome'
@@ -84,10 +86,13 @@ export function Profile({ onSignIn }: { onSignIn: () => void }) {
                       : "You're the owner of this barn."
                 : 'Connecting this barn…'}
             </p>
-            {canCancelBilling(snap.settings.role, snap.settings.coOwner) && snap.settings.barnId ? (
+            {canCancelBilling(snap.settings.role, snap.settings.coOwner) && snap.settings.barnId && appleBillingEnabled() ? (
+              <AppleBarnPlan barnId={snap.settings.barnId} />
+            ) : null}
+            {canCancelBilling(snap.settings.role, snap.settings.coOwner) && snap.settings.barnId && !appleBillingEnabled() ? (
               <SubscriptionCard barnId={snap.settings.barnId} />
             ) : null}
-            {canCancelBilling(snap.settings.role, snap.settings.coOwner) && snap.settings.barnId && checkoutReachable(new Date(), billingStatus) ? (
+            {canCancelBilling(snap.settings.role, snap.settings.coOwner) && snap.settings.barnId && !appleBillingEnabled() && checkoutReachable(new Date(), billingStatus) ? (
               <BillingButton barnId={snap.settings.barnId} label="Billing" />
             ) : null}
             {snap.settings.coOwner ? <p className="hint">Billing stays with the barn owner.</p> : null}

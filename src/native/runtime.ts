@@ -10,6 +10,11 @@ export function runningInStoreApp(): boolean {
   }
 }
 
+/** Apple subscriptions run only in the iOS store app. The website and Android stay off this path. */
+export function appleBillingEnabled(): boolean {
+  return runningInStoreApp() && storePlatform() === 'ios'
+}
+
 export function storePlatform(): StorePlatform {
   try {
     const platform = Capacitor.getPlatform()

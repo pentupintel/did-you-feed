@@ -103,7 +103,7 @@ The app has to know where to sign in. These are the same public values the live 
 4. In Codemagic, on the same Environment variables page, open the group named `didyoufeed_ios`. That is the same group as the signing key. Do not create a second group for these.
 5. Add `VITE_SUPABASE_URL` and paste the URL. You can mark it secret.
 6. Add `VITE_SUPABASE_ANON_KEY` and paste the anon key. Mark it secret.
-7. The group `didyoufeed_ios` should then hold three variables: `CERTIFICATE_PRIVATE_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
+7. The group `didyoufeed_ios` should then hold `CERTIFICATE_PRIVATE_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`. Add `VITE_REVENUECAT_IOS_KEY` to that same group when you are ready to try Apple subscriptions. It is the public iOS SDK key from RevenueCat, not a secret. The iPhone build still runs if it is missing.
 8. Do not add `VITE_BILLING_ENFORCE`. Left unset, billing stays as it is on the website.
 9. Do not add a Stripe secret key, a VAPID private key, or the service role key.
 

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { signOut } from '../data/remote'
 import { openCheckout } from '../data/billing'
 import { trialEndForSignup } from '../domain/billing'
+import { appleBillingEnabled } from '../native/runtime'
+import { AppleBarnPlan } from '../ui/ApplePlan'
 import { Wordmark } from '../ui/chrome'
 
 export function PausedBarn({
@@ -57,14 +59,20 @@ export function PausedBarn({
       <div className="ob-scroll">
         <Wordmark large />
         <h1>Your free month has ended.</h1>
-        <p>Add a card to keep your barn going. Your horses and history are saved.</p>
+        <p>
+          {appleBillingEnabled()
+            ? 'Subscribe to keep your barn going. Your horses and history are saved.'
+            : 'Add a card to keep your barn going. Your horses and history are saved.'}
+        </p>
         {error ? <p className="hint warn">{error}</p> : null}
-        {trialEndForSignup(new Date()) == null ? (
+        {appleBillingEnabled() && barnId && trialEndForSignup(new Date()) == null ? (
+          <AppleBarnPlan barnId={barnId} />
+        ) : trialEndForSignup(new Date()) == null ? (
           <button type="button" className="btn-red" disabled={busy} onClick={() => void subscribe()}>
             {busy ? 'Opening…' : 'Subscribe'}
           </button>
         ) : (
-          <p>No card is needed until January 1, 2027.</p>
+          <p>{appleBillingEnabled() ? 'No subscription is needed until January 1, 2027.' : 'No card is needed until January 1, 2027.'}</p>
         )}
         <button type="button" className="btn-quiet" onClick={() => void leave()}>
           Sign out

@@ -2304,3 +2304,24 @@ html.native-shell .sheet {
   margin: 8px 0 22px;
 }
 .offline-screen .btn-red { width: 100%; }
+
+.apple-plan {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(480px, 100%);
+  margin: 0 auto;
+  background: var(--clay);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: calc(16px + max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px))) 22px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom, 0px)));
+}
+.apple-plan h1 { font-family: var(--serif); font-size: 42px; font-weight: 600; letter-spacing: -0.03em; line-height: 0.95; }
+.apple-plan p, .apple-plan a, .apple-plan button { font-family: var(--sans); }
+.apple-plan-price { font-size: 22px; font-weight: 800; line-height: 1.3; }
+.apple-plan .btn-red, .apple-plan .btn-quiet { width: 100%; }
+.apple-plan .legal-links { margin-top: auto; }
